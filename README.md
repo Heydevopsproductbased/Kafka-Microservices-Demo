@@ -1,86 +1,41 @@
-🚀 Event‑Driven Microservices on Kubernetes with Kafka, KEDA & Full Observability
-A production‑grade event‑driven microservices architecture built using Apache Kafka, Kubernetes, and GitOps. This project demonstrates how real cloud‑native systems are designed, deployed, scaled, and observed using tools such as Strimzi, ArgoCD, Prometheus, Grafana, Jaeger, and KEDA.
+# Kafka Microservices Demo
 
-The goal is to showcase DevOps/SRE excellence across automation, GitOps workflows, event‑driven autoscaling, distributed tracing, and operational visibility.
+A Spring Boot producer and consumer that pass messages through Kafka. The consumer saves each message to MariaDB.
 
-📌 Project Overview
-This repository includes everything needed to run a complete event‑driven pipeline:
+```mermaid
+flowchart LR
+    U[HTTP request] --> P[Producer] -->|demo-topic| K[Kafka] --> C[Consumer] --> D[(MariaDB)]
+```
 
-Kafka cluster deployed via Strimzi Operator
+## What is here
 
-Producer & Consumer microservices (Python/Go)
+- `app/Producer/`: `GET /publish?message=...` on port 8081
+- `app/Consumer/`: listens on `demo-topic` and stores messages
+- `docker-compose.yml`: Kafka with ZooKeeper, Kafdrop, MariaDB and both services
+- `infra/`, `kind-config.yaml`: early Kubernetes manifests for a Strimzi Kafka cluster and topics. The services are not deployed to Kubernetes yet.
+- `Screenshots/`: a message being sent and received
 
-GitOps deployment using ArgoCD
+## Run it with Docker Compose
 
-Observability stack with Prometheus, Grafana & Jaeger
+Needs Java 17, Maven and Docker.
 
-Event‑driven autoscaling using KEDA (based on Kafka lag)
+```bash
+(cd app/Producer && mvn -DskipTests package && docker build -t flight-producer:latest .)
+(cd app/Consumer && mvn -DskipTests package && docker build -t flight-consumer:latest .)
+docker compose up -d
+```
 
-Load testing tools and dashboards for throughput, latency & lag
+```bash
+curl "http://localhost:8081/publish?message=hello"
+docker compose exec mysql-db mysql -uroot -proot flights -e "select * from messages"
+```
 
-The system simulates a real‑world workflow (e.g., order processing), where producers publish messages and consumers process them at scale.
+The database password is for local use only.
 
-🧱 Architecture
-🔹 Core Components
-Strimzi Kafka Operator — manages Kafka brokers, Zookeeper, topics & users
+## Roadmap
 
-Producer Service — generates events (orders, telemetry, messages)
-
-Consumer Service — processes events and writes results to logs or DB
-
-KEDA Autoscaler — scales consumers based on Kafka lag
-
-Prometheus Operator — scrapes Kafka, KEDA & app metrics
-
-Grafana Dashboards — visualize throughput, lag, scaling & latency
-
-Jaeger Tracing — end‑to‑end distributed tracing
-
-ArgoCD GitOps — declarative deployment & continuous delivery
-
-🔹 High‑Level Flow
-
-Producer → Kafka Topic → Consumer → Metrics/Tracing → Dashboards
-
-📁 Repository Structure
-kafka-microservices/
-│
-├── infra/
-│   ├── strimzi/
-│   ├── keda/
-│   ├── prometheus-grafana/
-│   └── jaeger/
-│
-├── app/
-│   ├── producer/
-│   └── consumer/
-│
-├── gitops/
-│   ├── applications/
-│   └── kustomize/
-│
-└── docs/
-    ├── architecture.png
-    ├── dashboards.png
-    └── README.md
-
-🚀 Getting Started
-🔧 Prerequisites
-Kubernetes cluster (Minikube, KinD, EKS, AKS)
-
-kubectl installed & configured
-
-Helm installed
-
-Docker for building images
-
-📚 Future Enhancements
-Kafka Connect with PostgreSQL sink
-
-Schema Registry + schema evolution demo
-
-Chaos testing (broker failure, consumer crash)
-
-Distributed caching (Redis)
-
-API Gateway for external producers
+- [ ] Kubernetes manifests for both services
+- [ ] Autoscaling on consumer lag with KEDA
+- [ ] Prometheus and Grafana
+- [ ] GitOps with Argo CD
+- [ ] Tracing with Jaeger
